@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RESQ — Tactical Mesh Simulator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #060709;
+      --panel-bg: rgba(13, 17, 24, 0.7);
+      --border: rgba(255, 255, 255, 0.08);
+      --accent-green: #00E676;
+      --accent-blue: #2979FF;
+      --accent-red: #FF1F1F;
+      --accent-amber: #FFAA00;
+      --text: #F5F5F7;
+      --text-muted: #8E8E93;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Outfit', sans-serif;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Nav */
+    header {
+      padding: 16px 24px;
+      background: rgba(10, 12, 16, 0.6);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+
+    header h1 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    header h1 span {
+      color: var(--accent-red);
+    }
+
+    .badge-live {
+      background: rgba(0, 230, 118, 0.15);
+      border: 1px solid var(--accent-green);
+      color: var(--accent-green);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge-live .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      animation: blink 2s infinite;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0.2; }
+    }
+
+    /* Main Container */
+    .dashboard-container {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      grid-template-rows: 1fr 220px;
+      gap: 16px;
+      padding: 16px;
+      overflow: hidden;
+    }
+
+    /* Glassmorphic Panel Style */
+    .panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(16px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+    }
+
+    .panel-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .panel-header h2 {
+      font-size: 14px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+    }
+
+    /* Tactical Radar Section */
+    .radar-panel {
+      grid-column: 1;
+      grid-row: 1;
+      position: relative;
+    }
+
+    .canvas-container {
+      flex: 1;
+      position: relative;
+      background: radial-gradient(circle at center, #0e121a 0%, #060709 100%);
+      cursor: crosshair;
+    }
+
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .radar-instructions {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      background: rgba(0, 0, 0, 0.6);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+      pointer-events: none;
+      border: 1px solid var(--border);
+    }
+
+    /* Control Panel Section */
+    .control-panel {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
+
+    .control-content {
+      padding: 20px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Form Fields */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+    }
+
+    .form-control {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .form-control:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .btn {
+      background: var(--accent-blue);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: opacity 0.2s;
+    }
+
+    .btn:hover {
+      opacity: 0.9;
+    }
+
+    .btn-red {
+      background: var(--accent-red);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--border);
+    }
+
+    /* Node Details Panel inside Control Content */
+    .node-details-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .details-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+
+    .details-row span:first-child {
+      color: var(--text-muted);
+    }
+
+    .details-row span:last-child {
+      font-weight: 600;
+    }
+
+    .battery-bar-container {
+      width: 100px;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      overflow: hidden;
+      display: inline-block;
+    }
+
+    .battery-bar {
+      height: 100%;
+      background: var(--accent-green);
+    }
+
+    /* Log Panel Section */
+    .log-panel {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .log-content {
+      flex: 1;
+      background: rgba(0, 0, 0, 0.4);
+      padding: 12px 16px;
+      font-family: 'Fira Code', monospace;
+      font-size: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .log-item {
+      display: flex;
+      gap: 12px;
+    }
+
+    .log-time {
+      color: var(--accent-blue);
+      flex-shrink: 0;
+    }
+
+    .log-text {
+      word-break: break-all;
+    }
+
+    .log-sos {
+      color: var(--accent-red);
+      font-weight: 600;
+    }
+
+    .log-sys {
+      color: var(--accent-amber);
+    }
+
+    /* Mode Tabs */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: rgba(0, 0, 0, 0.2);
+      padding: 4px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+
+    .tab {
+      flex: 1;
+      text-align: center;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      user-select: none;
+      color: var(--text-muted);
+    }
+
+    .tab.active {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+
+    /* Custom Switch */
+    .switch-container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Queue display card */
+    .queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+
+    .queue-item {
+      background: rgba(255, 170, 0, 0.05);
+      border: 1px dashed rgba(255, 170, 0, 0.3);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .queue-body {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .queue-lbl {
+      font-size: 10px;
+      color: var(--accent-amber);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .sound-toggle {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Nav Header -->
+  <header>
+    <h1>RESQ <span>//</span> Tactical Mesh Network Simulator</h1>
+    <div style="display: flex; align-items: center; gap: 16px;">
+      <button id="soundToggle" class="sound-toggle" title="Toggle audio feedback">🔊</button>
+      <div class="badge-live">
+        <div class="dot"></div> LIVE SIMULATOR
+      </div>
+    </div>
+  </header>
+
+  <!-- Dashboard Grid -->
+  <div class="dashboard-container">
+
+    <!-- Proximity Grid Visualizer -->
+    <div class="panel radar-panel">
+      <div class="panel-header">
+        <h2>Tactical Proximity Radar Grid (300m Range Limit)</h2>
+        <div id="meshStats" style="font-size: 12px; color: var(--accent-green); font-weight: 600;">0 Active Nodes // 0 Links</div>
+      </div>
+      <div class="canvas-container" id="canvasContainer">
+        <canvas id="radarCanvas"></canvas>
+        <div class="radar-instructions">
+          🖱️ Click empty space to add a Node // 🖐️ Drag nodes to adjust proximity layout
+        </div>
+      </div>
+    </div>
+
+    <!-- Scrolling Activity Logs Console -->
+    <div class="panel log-panel">
+      <div class="panel-header">
+        <h2>Real-Time Mesh Event Console</h2>
+        <button class="btn btn-secondary" onclick="clearLogs()" style="padding: 4px 8px; font-size: 10px; border-radius: 4px;">Clear Logs</button>
+      </div>
+      <div class="log-content" id="logContent">
+        <div class="log-item">
+          <span class="log-time">[18:32:00]</span>
+          <span class="log-text log-sys">Tactical console online. Establishing interface telemetry...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Side Config & Controller Panel -->
+    <div class="panel control-panel">
+      <div class="panel-header">
+        <h2>Control Panel</h2>
+      </div>
+      <div class="control-content">
+
+        <!-- Tab selection -->
+        <div class="tabs">
+          <div class="tab active" onclick="switchControlTab('add')">Add Node</div>
+          <div class="tab" onclick="switchControlTab('details')">Node Details</div>
+          <div class="tab" onclick="switchControlTab('message')">Send Packet</div>
+        </div>
+
+        <!-- Add Node Sub-Panel -->
+        <div id="tabAddNode" class="tab-panel">
+          <div style="display: flex; flex-direction: column; gap: 14px;">
+            <div class="form-group">
+              <label>Display Name</label>
+              <input type="text" id="nodeName" class="form-control" placeholder="e.g. Responder Bravo" value="Node A">
+            </div>
+
+            <div class="form-group">
+              <label>Role</label>
+              <select id="nodeRole" class="form-control">
+                <option value="civilian">Civilian Node (Amber)</option>
+                <option value="responder">First Responder (Green)</option>
+                <option value="shelter_admin">Shelter Admin (Red)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Simulated Battery (%)</label>
+              <input type="number" id="nodeBattery" class="form-control" min="0" max="100" value="100">
+            </div>
+
+            <button class="btn" onclick="deployNode()">Deploy Node to Grid</button>
+            <button class="btn btn-secondary" onclick="deploySampleTopology()" style="margin-top: 6px;">Deploy Standard 4-Node Multi-Hop Path</button>
+          </div>
+        </div>
+
+        <!-- Node Details & Override Sub-Panel -->
+        <div id="tabNodeDetails" class="tab-panel" style="display: none;">
+          <div id="noNodeSelected" style="color: var(--text-muted); font-size: 13px; text-align: center; padding: 20px;">
+            Select a node on the radar grid to review properties or modify state.
+          </div>
+          <div id="nodeSelectedCard" class="node-details-card" style="display: none;">
+            <div class="details-row">
+              <span>Device ID:</span>
+              <span id="detailId" style="font-family: monospace;">-</span>
+            </div>
+            <div class="details-row">
+              <span>Name:</span>
+              <span id="detailName">-</span>
+            </div>
+            <div class="details-row">
+              <span>Role:</span>
+              <span id="detailRole">-</span>
+            </div>
+            <div class="details-row">
+              <span>GPS Coordinates:</span>
+              <span id="detailGPS" style="font-family: monospace;">-</span>
+            </div>
+            
+            <div class="form-group" style="margin-top: 8px;">
+              <label>Status (SOS / Safe)</label>
+              <select id="detailStatus" class="form-control" onchange="updateSelectedNodeStatus()">
+                <option value="active">Active (Normal)</option>
+                <option value="safe">Safe (Green Ring)</option>
+                <option value="sos">SOS (Distress Beacon)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Override Battery Level (<span id="batteryVal">100</span>%)</label>
+              <input type="range" id="detailBatteryRange" min="0" max="100" value="100" style="width: 100%;" oninput="updateSelectedNodeBattery(this.value)">
+            </div>
+
+            <div style="display: flex; gap: 8px; margin-top: 8px;">
+              <button class="btn btn-red" style="flex: 1;" onclick="terminateSelectedNode()">Remove Node</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Send Direct Message Sub-Panel -->
+        <div id="tabSendMessage" class="tab-panel" style="display: none;">
+          <div style="display: flex; flex-direction: column; gap: 14px;">
+            <div class="form-group">
+              <label>Source Node (Sender)</label>
+              <select id="msgSender" class="form-control"></select>
+            </div>
+
+            <div class="form-group">
+              <label>Destination Node (Receiver)</label>
+              <select id="msgReceiver" class="form-control"></select>
+            </div>
+
+            <div class="form-group">
+              <label>Message Content</label>
+              <input type="text" id="msgContent" class="form-control" value="Emergency Supply Request - Grid Location Alpha" maxlength="200">
+            </div>
+
+            <div class="form-group">
+              <label>Packet Priority</label>
+              <select id="msgType" class="form-control">
+                <option value="direct">Direct Message (Multi-Hop Routing)</option>
+                <option value="sos">SOS Broadcast (Distress Flooding)</option>
+              </select>
+            </div>
+
+            <button class="btn" onclick="sendMeshMessage()">Transmit Packet</button>
+          </div>
+        </div>
+
+        <!-- Store & Forward Buffer List -->
+        <div class="panel-header" style="padding: 10px 0; border-bottom: 1px solid var(--border); margin-top: 10px;">
+          <h2>Store-and-Forward Queue</h2>
+        </div>
+        <div class="queue-list" id="queueList">
+          <div style="color: var(--text-muted); font-size: 11px; text-align: center; padding: 10px;">Queue empty. No partitioned messages.</div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    // --- Tactical Audio Synth (Futuristic feedback) ---
+    let soundEnabled = true;
+    const soundToggle = document.getElementById('soundToggle');
+    soundToggle.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundToggle.innerText = soundEnabled ? '🔊' : '🔇';
+    });
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playBeep(freq, type, duration) {
+      if (!soundEnabled) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    // --- State Variables ---
+    const socket = io();
+    const canvas = document.getElementById('radarCanvas');
+    const ctx = canvas.getContext('2d');
+    const container = document.getElementById('canvasContainer');
+
+    let nodes = [];
+    let edges = [];
+    let queue = [];
+    
+    // Client-side mapping of deviceId -> Virtual Socket
+    const virtualSockets = new Map();
+
+    // Map drawing parameters
+    const centerLat = 12.9716;
+    const centerLon = 77.5946;
+    const latFactor = 111320;
+    const lonFactor = 108425;
+
+    let selectedNodeId = null;
+    let draggingNodeId = null;
+    let radarAngle = 0;
+
+    // Visual Packet Animation Tracker
+    let activeAnimations = [];
+
+    // Resize handler
+    function resizeCanvas() {
+      canvas.width = container.clientWidth;
+      canvas.height = container.clientHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Switch tab
+    function switchControlTab(tab) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
+
+      if (tab === 'add') {
+        document.getElementById('tabAddNode').style.display = 'block';
+        document.querySelectorAll('.tab')[0].classList.add('active');
+      } else if (tab === 'details') {
+        document.getElementById('tabNodeDetails').style.display = 'block';
+        document.querySelectorAll('.tab')[1].classList.add('active');
+        renderSelectedNodeDetails();
+      } else if (tab === 'message') {
+        document.getElementById('tabSendMessage').style.display = 'block';
+        document.querySelectorAll('.tab')[2].classList.add('active');
+        populateMsgDropdowns();
+      }
+    }
+
+    // Convert Geo to Pixel Coordinates
+    function toPixels(lon, lat) {
+      const dx = (lon - centerLon) * lonFactor;
+      const dy = (lat - centerLat) * latFactor;
+      const x = canvas.width / 2 + dx;
+      const y = canvas.height / 2 - dy;
+      return { x, y };
+    }
+
+    // Convert Pixel to Geo Coordinates
+    function toGeo(x, y) {
+      const dx = x - canvas.width / 2;
+      const dy = canvas.height / 2 - y;
+      const lon = centerLon + dx / lonFactor;
+      const lat = centerLat + dy / latFactor;
+      return { lon, lat };
+    }
+
+    // Populate dropdowns for source/destination messaging
+    function populateMsgDropdowns() {
+      const senderSel = document.getElementById('msgSender');
+      const receiverSel = document.getElementById('msgReceiver');
+
+      senderSel.innerHTML = '';
+      receiverSel.innerHTML = '';
+
+      nodes.forEach(n => {
+        const opt = document.createElement('option');
+        opt.value = n.deviceId;
+        opt.innerText = `${n.name} (${n.deviceId})`;
+        senderSel.appendChild(opt);
+
+        const opt2 = document.createElement('option');
+        opt2.value = n.deviceId;
+        opt2.innerText = `${n.name} (${n.deviceId})`;
+        receiverSel.appendChild(opt2);
+      });
+    }
+
+    // Deploy a simulated node
+    function deployNode() {
+      const name = document.getElementById('nodeName').value.trim() || 'Anonymous';
+      const role = document.getElementById('nodeRole').value;
+      const battery = parseInt(document.getElementById('nodeBattery').value, 10) || 100;
+      const deviceId = 'SIM-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+
+      // Random position around center (within ~150 meters)
+      const rx = (Math.random() - 0.5) * 300 + canvas.width / 2;
+      const ry = (Math.random() - 0.5) * 300 + canvas.height / 2;
+      const geo = toGeo(rx, ry);
+
+      // Open new independent Socket connection for this virtual client node
+      const vsocket = io();
+      vsocket.on('connect', () => {
+        vsocket.emit('node_join', {
+          deviceId,
+          name,
+          role,
+          coordinates: [geo.lon, geo.lat],
+          batteryLevel: battery,
+          status: 'active'
+        });
+
+        virtualSockets.set(deviceId, vsocket);
+        addLog(`Node deployed: ${name} [${deviceId}]`, 'sys');
+        playBeep(440, 'triangle', 0.2);
+        
+        // Auto increment name field for quick deploying
+        const parts = name.split(' ');
+        if (parts.length > 0 && !isNaN(parts[parts.length - 1])) {
+          const num = parseInt(parts[parts.length - 1], 10);
+          parts[parts.length - 1] = num + 1;
+          document.getElementById('nodeName').value = parts.join(' ');
+        } else {
+          document.getElementById('nodeName').value = name + ' 2';
+        }
+      });
+    }
+
+    // Deploys a line of 4 nodes to demonstrate multi-hop routing
+    function deploySampleTopology() {
+      // Clear existing virtual nodes first
+      for (const vsock of virtualSockets.values()) {
+        vsock.disconnect();
+      }
+      virtualSockets.clear();
+
+      const sampleNodes = [
+        { name: 'Node Alpha', role: 'civilian', dx: -350, dy: 0 },
+        { name: 'Relay Bravo', role: 'responder', dx: -130, dy: 0 },
+        { name: 'Relay Charlie', role: 'responder', dx: 100, dy: 0 },
+        { name: 'Shelter Delta', role: 'shelter_admin', dx: 320, dy: 0 }
+      ];
+
+      sampleNodes.forEach((sn, index) => {
+        const deviceId = 'SIM-TOP' + (index + 1);
+        const geo = toGeo(canvas.width / 2 + sn.dx, canvas.height / 2 + sn.dy);
+
+        const vsocket = io();
+        vsocket.on('connect', () => {
+          vsocket.emit('node_join', {
+            deviceId,
+            name: sn.name,
+            role: sn.role,
+            coordinates: [geo.lon, geo.lat],
+            batteryLevel: 100,
+            status: 'active'
+          });
+          virtualSockets.set(deviceId, vsocket);
+        });
+      });
+
+      addLog(`Sample Multi-Hop Topology Deployed (4 nodes arranged linearly)`, 'sys');
+      playBeep(600, 'sine', 0.4);
+    }
+
+    // Send a message over the simulated network
+    function sendMeshMessage() {
+      const senderId = document.getElementById('msgSender').value;
+      const receiverId = document.getElementById('msgReceiver').value;
+      const content = document.getElementById('msgContent').value;
+      const type = document.getElementById('msgType').value;
+
+      if (senderId === receiverId && type === 'direct') {
+        alert('Sender and Receiver must be different for direct multi-hop messages.');
+        return;
+      }
+
+      const vsocket = virtualSockets.get(senderId);
+      if (vsocket) {
+        vsocket.emit('send_message', {
+          clientId: 'MSG-' + Math.random().toString(36).substring(2, 8).toUpperCase(),
+          senderId,
+          receiverId,
+          type,
+          content,
+          locationTag: null
+        });
+        playBeep(880, 'sine', 0.1);
+      } else {
+        alert('Could not locate virtual socket for sender.');
+      }
+    }
+
+    // Connect to backend and subscribe to simulator state updates
+    socket.emit('join_simulator');
+
+    socket.on('mesh_state', (state) => {
+      nodes = state.nodes;
+      edges = state.edges;
+      queue = state.queue;
+
+      document.getElementById('meshStats').innerText = `${nodes.length} Active Nodes // ${edges.length} Links`;
+      
+      // Update details card if selected node changed
+      renderSelectedNodeDetails();
+
+      // Render Queue List
+      const qList = document.getElementById('queueList');
+      qList.innerHTML = '';
+      if (queue.length === 0) {
+        qList.innerHTML = '<div style="color: var(--text-muted); font-size: 11px; text-align: center; padding: 10px;">Queue empty. No partitioned messages.</div>';
+      } else {
+        queue.forEach(q => {
+          const item = document.createElement('div');
+          item.className = 'queue-item';
+          item.innerHTML = `
+            <div class="queue-body">
+              <span class="queue-lbl">${q.type} (Buffered)</span>
+              <div style="font-weight:600;">To: ${q.receiverId}</div>
+              <div style="color:var(--text-muted); font-size:11px;">"${q.content}"</div>
+            </div>
+            <div style="font-size:10px; color:var(--accent-amber);">Carriers: ${q.carriers.join(', ')}</div>
+          `;
+          qList.appendChild(item);
+        });
+      }
+    });
+
+    // Handle incoming relay events to write log entries & run animations
+    socket.on('routing_started', (data) => {
+      addLog(`Routing Packet [${data.messageId}] "${data.content}": Starting path search from ${data.senderId} to ${data.receiverId}. Path: [${data.path.join(' ➔ ')}]`, 'sys');
+      
+      // Add animation to canvas
+      const pathPixels = data.path.map(id => {
+        const node = nodes.find(n => n.deviceId === id);
+        return node ? toPixels(node.coordinates[0], node.coordinates[1]) : null;
+      }).filter(Boolean);
+
+      if (pathPixels.length > 1) {
+        activeAnimations.push({
+          type: 'multihop',
+          path: pathPixels,
+          color: data.type === 'sos' ? varColor('red') : varColor('blue'),
+          progress: 0,
+          speed: 0.02
+        });
+      }
+    });
+
+    socket.on('packet_hop', (data) => {
+      addLog(`Packet [${data.messageId}] Hop ${data.hopIndex + 1}/${data.totalHops}: ${data.from} ➔ ${data.to}`, 'sys');
+      playBeep(520, 'sine', 0.08);
+    });
+
+    socket.on('packet_delivered', (data) => {
+      addLog(`Packet [${data.messageId}] DELIVERED to recipient node: ${data.receiverId}`, 'sys');
+      playBeep(660, 'sine', 0.25);
+    });
+
+    socket.on('packet_queued', (data) => {
+      addLog(`Packet [${data.messageId}] UNREACHABLE: No active route to node ${data.receiverId}. Buffered in carrier ${data.senderId}'s Store-and-Forward queue.`, 'sys');
+      playBeep(220, 'triangle', 0.3);
+    });
+
+    socket.on('packet_propagated', (data) => {
+      addLog(`Partition Healed Contact: Packet [${data.messageId}] copied from carrier ${data.fromNode} to overlapping node ${data.toNode}. Carriers Count: ${data.carriersCount}`, 'sys');
+      playBeep(580, 'sine', 0.15);
+    });
+
+    socket.on('sos_flooded', (data) => {
+      addLog(`🚨 SOS BROADCAST FLOODED from ${data.senderId}: "${data.content}"`, 'sos');
+      playBeep(700, 'sawtooth', 0.4);
+    });
+
+    socket.on('battery_update', (data) => {
+      const node = nodes.find(n => n.deviceId === data.deviceId);
+      if (node) {
+        node.batteryLevel = data.batteryLevel;
+        if (selectedNodeId === data.deviceId) {
+          renderSelectedNodeDetails();
+        }
+      }
+    });
+
+    // Helper functions for theme colors
+    function varColor(name) {
+      if (name === 'red') return '#FF1F1F';
+      if (name === 'blue') return '#2979FF';
+      if (name === 'green') return '#00E676';
+      if (name === 'amber') return '#FFAA00';
+      return '#FFFFFF';
+    }
+
+    // --- Interactive Canvas Drag-and-Drop ---
+    container.addEventListener('mousedown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+
+      // Check if user clicked on any node
+      let clickedNode = null;
+      for (const n of nodes) {
+        const pix = toPixels(n.coordinates[0], n.coordinates[1]);
+        const dist = Math.sqrt((pix.x - mx) ** 2 + (pix.y - my) ** 2);
+        if (dist <= 15) {
+          clickedNode = n;
+          break;
+        }
+      }
+
+      if (clickedNode) {
+        draggingNodeId = clickedNode.deviceId;
+        selectedNodeId = clickedNode.deviceId;
+        switchControlTab('details');
+        playBeep(600, 'sine', 0.05);
+      } else {
+        // Quick add node at location
+        const geo = toGeo(mx, my);
+        document.getElementById('tabAddNode').style.display = 'block';
+        switchControlTab('add');
+      }
+    });
+
+    container.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+
+      // Update position of dragged node
+      if (draggingNodeId) {
+        const vsocket = virtualSockets.get(draggingNodeId);
+        if (vsocket) {
+          const geo = toGeo(mx, my);
+          vsocket.emit('node_update', {
+            coordinates: [geo.lon, geo.lat]
+          });
+        }
+      }
+
+      // Check hover for cursor changes
+      let hoverNode = false;
+      for (const n of nodes) {
+        const pix = toPixels(n.coordinates[0], n.coordinates[1]);
+        const dist = Math.sqrt((pix.x - mx) ** 2 + (pix.y - my) ** 2);
+        if (dist <= 15) {
+          hoverNode = true;
+          break;
+        }
+      }
+      container.style.cursor = hoverNode ? 'pointer' : (draggingNodeId ? 'grabbing' : 'crosshair');
+    });
+
+    window.addEventListener('mouseup', () => {
+      draggingNodeId = null;
+    });
+
+    // Populate Selected Node controls
+    function renderSelectedNodeDetails() {
+      const noSelect = document.getElementById('noNodeSelected');
+      const selectCard = document.getElementById('nodeSelectedCard');
+
+      if (!selectedNodeId) {
+        noSelect.style.display = 'block';
+        selectCard.style.display = 'none';
+        return;
+      }
+
+      const node = nodes.find(n => n.deviceId === selectedNodeId);
+      if (!node) {
+        selectedNodeId = null;
+        noSelect.style.display = 'block';
+        selectCard.style.display = 'none';
+        return;
+      }
+
+      noSelect.style.display = 'none';
+      selectCard.style.display = 'flex';
+
+      document.getElementById('detailId').innerText = node.deviceId;
+      document.getElementById('detailName').innerText = node.name;
+      document.getElementById('detailRole').innerText = node.role.toUpperCase();
+      document.getElementById('detailGPS').innerText = `${node.coordinates[1].toFixed(5)}, ${node.coordinates[0].toFixed(5)}`;
+      document.getElementById('detailStatus').value = node.status;
+      document.getElementById('detailBatteryRange').value = node.batteryLevel;
+      document.getElementById('batteryVal').innerText = node.batteryLevel;
+    }
+
+    function updateSelectedNodeStatus() {
+      const status = document.getElementById('detailStatus').value;
+      const vsocket = virtualSockets.get(selectedNodeId);
+      if (vsocket) {
+        vsocket.emit('node_update', { status });
+        addLog(`Node [${selectedNodeId}] status set to: ${status.toUpperCase()}`, 'sys');
+      }
+    }
+
+    function updateSelectedNodeBattery(val) {
+      document.getElementById('batteryVal').innerText = val;
+      const vsocket = virtualSockets.get(selectedNodeId);
+      if (vsocket) {
+        vsocket.emit('node_update', { batteryLevel: parseInt(val, 10) });
+      }
+    }
+
+    function terminateSelectedNode() {
+      const vsocket = virtualSockets.get(selectedNodeId);
+      if (vsocket) {
+        vsocket.disconnect();
+        virtualSockets.delete(selectedNodeId);
+        addLog(`Removed node: [${selectedNodeId}]`, 'sys');
+        selectedNodeId = null;
+        switchControlTab('add');
+      }
+    }
+
+    // --- Radar Canvas Draw Loop ---
+    function draw() {
+      // Clear canvas
+      ctx.fillStyle = '#060709';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // 1. Draw Concentric Grid Radar Rings
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const maxR = Math.max(canvas.width, canvas.height);
+
+      ctx.strokeStyle = 'rgba(0, 230, 118, 0.05)';
+      ctx.lineWidth = 1;
+      
+      // Draw grid lines
+      ctx.beginPath();
+      ctx.moveTo(0, cy);
+      ctx.lineTo(canvas.width, cy);
+      ctx.moveTo(cx, 0);
+      ctx.lineTo(cx, canvas.height);
+      ctx.stroke();
+
+      for (let r = 100; r < maxR; r += 100) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Write distance labels
+        ctx.fillStyle = 'rgba(0, 230, 118, 0.3)';
+        ctx.font = '10px Outfit';
+        ctx.fillText(`${r}m`, cx + r + 4, cy - 4);
+      }
+
+      // 2. Draw Radar Sweep Line
+      radarAngle += 0.005;
+      const sx = cx + Math.cos(radarAngle) * maxR;
+      const sy = cy + Math.sin(radarAngle) * maxR;
+
+      ctx.strokeStyle = 'rgba(0, 230, 118, 0.08)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(sx, sy);
+      ctx.stroke();
+
+      // 3. Draw Links (Edges) between nodes
+      edges.forEach(edge => {
+        const fromNode = nodes.find(n => n.deviceId === edge.from);
+        const toNode = nodes.find(n => n.deviceId === edge.to);
+        if (!fromNode || !toNode) return;
+
+        const p1 = toPixels(fromNode.coordinates[0], fromNode.coordinates[1]);
+        const p2 = toPixels(toNode.coordinates[0], toNode.coordinates[1]);
+
+        // Color based on RSSI strength
+        let strokeColor = 'rgba(255, 31, 31, 0.25)'; // Weak
+        ctx.setLineDash([5, 5]); // Dotted
+        
+        if (edge.signalStrength > -60) {
+          strokeColor = 'rgba(0, 230, 118, 0.6)'; // Strong
+          ctx.setLineDash([]); // Solid
+        } else if (edge.signalStrength > -80) {
+          strokeColor = 'rgba(255, 170, 0, 0.5)'; // Medium
+          ctx.setLineDash([]); // Solid
+        }
+
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+        ctx.setLineDash([]); // Reset
+      });
+
+      // 4. Draw Active Hops Animations
+      activeAnimations.forEach((anim, animIndex) => {
+        anim.progress += anim.speed;
+        
+        if (anim.progress >= 1) {
+          activeAnimations.splice(animIndex, 1);
+          return;
+        }
+
+        // Determine current position on the path
+        const totalSegments = anim.path.length - 1;
+        const segmentProgress = anim.progress * totalSegments;
+        const segmentIndex = Math.floor(segmentProgress);
+        const t = segmentProgress - segmentIndex;
+
+        const startPt = anim.path[segmentIndex];
+        const endPt = anim.path[segmentIndex + 1];
+
+        if (startPt && endPt) {
+          const currentX = startPt.x + (endPt.x - startPt.x) * t;
+          const currentY = startPt.y + (endPt.y - startPt.y) * t;
+
+          // Draw glowing packet ball
+          ctx.shadowBlur = 15;
+          ctx.shadowColor = anim.color;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(currentX, currentY, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0; // Reset
+        }
+      });
+
+      // 5. Draw Nodes
+      nodes.forEach(n => {
+        const pix = toPixels(n.coordinates[0], n.coordinates[1]);
+        const isSelected = selectedNodeId === n.deviceId;
+
+        // Draw outer selections/rings
+        if (isSelected) {
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(pix.x, pix.y, 22, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Draw special status beacons
+        if (n.status === 'sos') {
+          ctx.strokeStyle = 'rgba(255, 31, 31, 0.4)';
+          ctx.lineWidth = 2;
+          const pulseR = 24 + 10 * Math.sin(Date.now() / 150);
+          ctx.beginPath();
+          ctx.arc(pix.x, pix.y, pulseR, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (n.status === 'safe') {
+          ctx.strokeStyle = 'rgba(0, 230, 118, 0.4)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(pix.x, pix.y, 24, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Base node dot
+        let color = varColor('amber');
+        if (n.role === 'responder') color = varColor('blue');
+        if (n.role === 'shelter_admin') color = varColor('red');
+
+        // Draw glow
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = color;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(pix.x, pix.y, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0; // Reset
+
+        // Draw inner white dot for core node
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(pix.x, pix.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Draw Battery Status Ring around Node
+        ctx.strokeStyle = n.batteryLevel < 20 ? varColor('red') : 'rgba(255, 255, 255, 0.3)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(pix.x, pix.y, 14, -Math.PI/2, (-Math.PI/2) + (Math.PI * 2 * (n.batteryLevel/100)));
+        ctx.stroke();
+
+        // Node Label
+        ctx.fillStyle = isSelected ? '#FFFFFF' : varColor('muted');
+        ctx.font = isSelected ? 'bold 12px Outfit' : '11px Outfit';
+        ctx.textAlign = 'center';
+        ctx.fillText(n.name, pix.x, pix.y - 30);
+        
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+        ctx.font = '9px Outfit';
+        ctx.fillText(`${n.batteryLevel}%`, pix.x, pix.y - 18);
+      });
+
+      requestAnimationFrame(draw);
+    }
+
+    // --- Interactive Logger Console ---
+    function addLog(text, type) {
+      const console = document.getElementById('logContent');
+      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+      const item = document.createElement('div');
+      item.className = 'log-item';
+      
+      let typeClass = 'log-sys';
+      if (type === 'sos') typeClass = 'log-sos';
+
+      item.innerHTML = `
+        <span class="log-time">[${timeStr}]</span>
+        <span class="log-text ${typeClass}">${escapeHtml(text)}</span>
+      `;
+
+      console.appendChild(item);
+      console.scrollTop = console.scrollHeight;
+    }
+
+    function clearLogs() {
+      document.getElementById('logContent').innerHTML = '';
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    // Begin render loop
+    requestAnimationFrame(draw);
+  </script>
+</body>
+</html>

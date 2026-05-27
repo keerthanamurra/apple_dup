@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>RESQ — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --red: #FF1F1F; --red-dark: #CC0000; --amber: #FFAA00; --green: #00E676;
+    --white: #F5F5F0; --black: #0A0A0A; --gray: #141414; --gray2: #1E1E1E;
+    --gray3: #2A2A2A; --text-muted: #666; --blue: #2979FF;
+  }
+  html, body { height: 100%; background: #080808; font-family: 'Barlow', sans-serif; }
+  
+  .offline-top-bar {
+    background: rgba(0,230,118,0.1); border-bottom: 1px solid rgba(0,230,118,0.3);
+    padding: 6px 16px; display: flex; align-items: center; justify-content: center;
+    gap: 6px; flex-shrink: 0; margin-bottom: 4px;
+  }
+  .offline-top-bar .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: blink 2s infinite; }
+  .offline-top-bar span { font-size: 11px; font-weight: 600; color: var(--green); letter-spacing: 0.5px; text-transform: uppercase;}
+  .offline-top-bar .sub { font-size: 10px; color: var(--text-muted); font-weight: 400; margin-left: 2px; }
+
+  .phone {
+    width: 100%; height: 100%; background: var(--black);
+    overflow: hidden; position: relative;
+    display: flex; flex-direction: column;
+    
+  }
+  /* Header */
+  .header {
+    padding: 6px 24px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .header-left {}
+  .greeting { font-size: 12px; color: var(--text-muted); letter-spacing: 1px; text-transform: uppercase; }
+  .header-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 28px; font-weight: 900; color: var(--white); letter-spacing: 2px;
+  }
+  .header-title span { color: var(--red); }
+  .notif-btn {
+    width: 42px; height: 42px; border-radius: 12px;
+    background: var(--gray2); border: 1px solid var(--gray3);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; position: relative;
+  }
+  .notif-btn svg { width: 20px; height: 20px; fill: var(--white); }
+  .notif-dot {
+    position: absolute; top: 8px; right: 8px;
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--red); border: 2px solid var(--black);
+    animation: blink 1s step-end infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* Alert Banner */
+  .alert-banner {
+    margin: 0 16px 16px;
+    background: linear-gradient(135deg, rgba(255,31,31,0.15), rgba(255,31,31,0.05));
+    border: 1px solid rgba(255,31,31,0.4);
+    border-radius: 16px; padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px;
+    flex-shrink: 0;
+    animation: alertPulse 2s ease-in-out infinite;
+    cursor: pointer;
+  }
+  @keyframes alertPulse {
+    0%,100% { border-color: rgba(255,31,31,0.4); }
+    50% { border-color: rgba(255,31,31,0.8); box-shadow: 0 0 20px rgba(255,31,31,0.15); }
+  }
+  .alert-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--red); display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .alert-icon svg { width: 20px; height: 20px; fill: white; }
+  .alert-text {}
+  .alert-title { font-size: 13px; font-weight: 600; color: var(--red); }
+  .alert-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .alert-time { margin-left: auto; font-size: 11px; color: var(--text-muted); }
+
+  /* Scroll area */
+  .scroll-area {
+    flex: 1; overflow-y: auto; padding: 0 16px;
+    scrollbar-width: none;
+  }
+  .scroll-area::-webkit-scrollbar { display: none; }
+
+  /* Mesh Status Card */
+  .mesh-card {
+    background: var(--gray);
+    border: 1px solid var(--gray3);
+    border-radius: 20px; padding: 18px;
+    margin-bottom: 14px; position: relative; overflow: hidden;
+  }
+  .mesh-card::before {
+    content: ''; position: absolute;
+    top: -40px; right: -40px;
+    width: 120px; height: 120px;
+    background: radial-gradient(circle, rgba(0,230,118,0.08) 0%, transparent 70%);
+  }
+  .mesh-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .mesh-label { font-size: 11px; letter-spacing: 2px; color: var(--text-muted); text-transform: uppercase; }
+  .mesh-status {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(0,230,118,0.1); border: 1px solid rgba(0,230,118,0.2);
+    border-radius: 100px; padding: 4px 10px;
+  }
+  .mesh-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: blink 1.5s step-end infinite; }
+  .mesh-status-text { font-size: 10px; font-weight: 600; color: var(--green); letter-spacing: 1px; }
+  .mesh-stats { display: flex; gap: 0; }
+  .mesh-stat { flex: 1; text-align: center; }
+  .mesh-stat:not(:last-child) { border-right: 1px solid var(--gray3); }
+  .mesh-stat-val {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 28px; font-weight: 700; color: var(--white);
+  }
+  .mesh-stat-val.green { color: var(--green); }
+  .mesh-stat-val.amber { color: var(--amber); }
+  .mesh-stat-label { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+
+  /* Quick Actions */
+  .section-label {
+    font-size: 11px; letter-spacing: 2px; color: var(--text-muted);
+    text-transform: uppercase; margin-bottom: 12px; margin-top: 4px;
+  }
+  .quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .action-card {
+    border-radius: 18px; padding: 18px 16px;
+    cursor: pointer; text-decoration: none;
+    transition: transform 0.15s;
+    display: flex; flex-direction: column; gap: 10px;
+    position: relative; overflow: hidden;
+    border: 1px solid transparent;
+  }
+  .action-card:active { transform: scale(0.97); }
+  .action-card.sos {
+    background: linear-gradient(135deg, #FF1F1F, #CC0000);
+    box-shadow: 0 8px 24px rgba(255,31,31,0.3);
+    grid-column: span 2;
+    flex-direction: row; align-items: center;
+    padding: 20px 20px;
+  }
+  .action-card.sos::before {
+    content: ''; position: absolute; top: -20px; right: -20px;
+    width: 100px; height: 100px;
+    background: radial-gradient(circle, rgba(255,255,255,0.12) 0%, transparent 70%);
+  }
+  .action-card.msg { background: var(--gray2); border-color: var(--gray3); }
+  .action-card.map { background: var(--gray2); border-color: var(--gray3); }
+  .action-icon {
+    width: 40px; height: 40px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .action-icon svg { width: 22px; height: 22px; fill: white; }
+  .action-card.sos .action-icon { background: rgba(255,255,255,0.2); }
+  .action-card.msg .action-icon { background: rgba(41,121,255,0.2); }
+  .action-card.map .action-icon { background: rgba(255,170,0,0.2); }
+  .action-text {}
+  .action-title { font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 700; color: white; letter-spacing: 1px; }
+  .action-card.sos .action-title { font-size: 22px; letter-spacing: 3px; }
+  .action-sub { font-size: 11px; color: rgba(255,255,255,0.6); margin-top: 2px; }
+  .sos-badge {
+    margin-left: auto;
+    background: rgba(255,255,255,0.2);
+    border-radius: 8px; padding: 4px 10px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px; font-weight: 700; color: white;
+    letter-spacing: 1px;
+  }
+
+  /* Resource quick */
+  .resource-row {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;
+    margin-bottom: 14px;
+  }
+  .res-card {
+    background: var(--gray2); border: 1px solid var(--gray3);
+    border-radius: 14px; padding: 12px;
+    cursor: pointer; text-decoration: none;
+    transition: transform 0.15s;
+  }
+  .res-card:active { transform: scale(0.95); }
+  .res-icon { font-size: 20px; margin-bottom: 6px; }
+  .res-name { font-size: 10px; color: var(--text-muted); margin-bottom: 4px; }
+  .res-val { font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 700; color: var(--white); }
+  .res-val.low { color: var(--red); }
+  .res-val.mid { color: var(--amber); }
+  .res-val.ok { color: var(--green); }
+
+  /* Recent Messages */
+  .msg-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 80px; }
+  .msg-item {
+    background: var(--gray2); border: 1px solid var(--gray3);
+    border-radius: 14px; padding: 12px 14px;
+    display: flex; gap: 10px; align-items: flex-start;
+    cursor: pointer; text-decoration: none;
+    transition: background 0.15s;
+  }
+  .msg-item:hover { background: var(--gray3); }
+  .msg-avatar {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--gray3); display: flex; align-items: center; justify-content: center;
+    font-family: 'Barlow Condensed', sans-serif; font-size: 14px; font-weight: 700; color: var(--white);
+    flex-shrink: 0;
+  }
+  .msg-avatar.emergency { background: rgba(255,31,31,0.2); color: var(--red); }
+  .msg-body { flex: 1; min-width: 0; }
+  .msg-name { font-size: 13px; font-weight: 600; color: var(--white); }
+  .msg-preview { font-size: 11px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .msg-meta { text-align: right; flex-shrink: 0; }
+  .msg-time { font-size: 10px; color: var(--text-muted); }
+  .msg-badge {
+    display: inline-block; min-width: 18px; height: 18px;
+    background: var(--red); border-radius: 9px; padding: 0 5px;
+    font-size: 10px; font-weight: 700; color: white;
+    text-align: center; line-height: 18px; margin-top: 4px;
+  }
+
+  /* Location card */
+  .location-card {
+    background: var(--gray); border: 1px solid var(--gray3);
+    border-radius: 20px; padding: 16px 18px; margin-bottom: 14px;
+    position: relative; overflow: hidden;
+  }
+  .location-card::before {
+    content: ''; position: absolute; top: -30px; right: -30px;
+    width: 100px; height: 100px;
+    background: radial-gradient(circle, rgba(41,121,255,0.1) 0%, transparent 70%);
+  }
+  .loc-top {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
+  }
+  .loc-label { font-size: 11px; letter-spacing: 2px; color: var(--text-muted); text-transform: uppercase; }
+  .loc-badge {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(41,121,255,0.1); border: 1px solid rgba(41,121,255,0.25);
+    border-radius: 100px; padding: 3px 10px;
+  }
+  .loc-badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
+  .loc-badge-dot.acquiring { background: var(--amber); animation: blink 1s step-end infinite; }
+  .loc-badge-dot.error { background: var(--red); }
+  .loc-badge-text { font-size: 10px; font-weight: 600; color: var(--blue); letter-spacing: 1px; }
+  .loc-badge-text.acquiring { color: var(--amber); }
+  .loc-badge-text.error { color: var(--red); }
+  .loc-coords {
+    display: flex; gap: 0; margin-bottom: 10px;
+  }
+  .loc-coord { flex: 1; }
+  .loc-coord:not(:last-child) { border-right: 1px solid var(--gray3); padding-right: 12px; margin-right: 12px; }
+  .loc-coord-val {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 20px; font-weight: 700; color: var(--white); letter-spacing: 0.5px;
+  }
+  .loc-coord-val.placeholder { color: var(--text-muted); font-size: 16px; }
+  .loc-coord-label { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+  .loc-meta {
+    display: flex; gap: 16px; align-items: center;
+  }
+  .loc-meta-item { display: flex; align-items: center; gap: 5px; }
+  .loc-meta-item svg { width: 12px; height: 12px; fill: var(--text-muted); flex-shrink: 0; }
+  .loc-meta-text { font-size: 11px; color: var(--text-muted); }
+  .loc-meta-text strong { color: var(--white); font-weight: 500; }
+  .loc-refresh {
+    margin-left: auto; display: flex; align-items: center; gap: 4px;
+    cursor: pointer; opacity: 0.7;
+  }
+  .loc-refresh:active { opacity: 1; }
+  .loc-refresh svg { width: 14px; height: 14px; fill: var(--blue); }
+  .loc-refresh span { font-size: 11px; color: var(--blue); }
+
+  /* Bottom nav */
+  .bottom-nav {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 76px; background: rgba(10,10,10,0.95);
+    backdrop-filter: blur(20px);
+    border-top: 1px solid var(--gray3);
+    display: flex; align-items: center; justify-content: space-around;
+    padding-bottom: 8px;
+    z-index: 20;
+  }
+  .nav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    cursor: pointer; text-decoration: none; flex: 1;
+    padding: 8px 0;
+  }
+  .nav-item svg { width: 22px; height: 22px; fill: var(--text-muted); transition: fill 0.15s; }
+  .nav-label { font-size: 10px; color: var(--text-muted); letter-spacing: 0.5px; transition: color 0.15s; }
+  .nav-item.active svg { fill: var(--red); }
+  .nav-item.active .nav-label { color: var(--red); }
+
+  /* Help Center JS/CSS */
+  .help-fab {
+    position: absolute; bottom: 90px; right: 20px;
+    width: 50px; height: 50px; border-radius: 25px;
+    background: var(--blue); box-shadow: 0 4px 15px rgba(41,121,255,0.4);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; z-index: 15; transition: transform 0.2s;
+  }
+  .help-fab:active { transform: scale(0.95); }
+  .help-fab svg { width: 24px; height: 24px; fill: white; }
+
+  .help-modal {
+    position: absolute; bottom: 0; left: 0; right: 0; top: 0;
+    background: rgba(0,0,0,0.8); z-index: 40;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  .help-modal.open { opacity: 1; pointer-events: auto; }
+  .help-chat {
+    background: #111; height: 75%; border-radius: 30px 30px 0 0;
+    display: flex; flex-direction: column; overflow: hidden;
+    transform: translateY(100%); transition: transform 0.3s; padding-bottom: 20px;
+  }
+  .help-modal.open .help-chat { transform: translateY(0); }
+  .chat-header {
+    padding: 20px 24px 16px; background: var(--gray2); border-bottom: 1px solid var(--gray3);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .chat-title { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700; color: white; letter-spacing: 1px; }
+  .close-chat { width: 32px; height: 32px; border-radius: 16px; background: var(--gray3); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .close-chat svg { width: 14px; height: 14px; fill: white; }
+  .chat-body { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; scrollbar-width: none; }
+  .chat-body::-webkit-scrollbar { display: none; }
+  .chat-msg { max-width: 85%; padding: 12px 16px; border-radius: 18px; font-size: 13px; line-height: 1.5; word-wrap: break-word;}
+  .chat-msg.bot { background: var(--gray3); color: var(--white); align-self: flex-start; border-bottom-left-radius: 4px; border: 1px solid #333; }
+  .chat-msg.user { background: var(--blue); color: var(--white); align-self: flex-end; border-bottom-right-radius: 4px; box-shadow: 0 4px 12px rgba(41,121,255,0.2); }
+  .chat-input-area {
+    padding: 12px 16px; background: var(--gray2); border-top: 1px solid var(--gray3);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .quick-replies { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .quick-replies::-webkit-scrollbar { display: none; }
+  .quick-reply {
+    background: rgba(41,121,255,0.1); border: 1px solid rgba(41,121,255,0.4); color: #82b1ff;
+    padding: 8px 14px; border-radius: 100px; font-size: 12px; white-space: nowrap; cursor: pointer;
+    font-weight: 500;
+  }
+  .chat-row { display: flex; gap: 8px; align-items: center; }
+  .chat-input {
+    flex: 1; background: var(--black); border: 1px solid var(--gray3); border-radius: 24px;
+    padding: 12px 18px; color: white; font-family: 'Barlow', sans-serif; font-size: 14px;
+    outline: none;
+  }
+  .chat-input::placeholder { color: var(--text-muted); }
+  .chat-send {
+    width: 44px; height: 44px; border-radius: 22px; background: var(--blue);
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    flex-shrink: 0; box-shadow: 0 2px 10px rgba(41,121,255,0.3);
+  }
+  .chat-send svg { width: 18px; height: 18px; fill: white; margin-left: 3px; }
+</style>
+  <link rel="manifest" href="/manifest.json">
+</head>
+<body>
+<div class="phone">
+  <div class="offline-top-bar">
+    <div class="dot"></div>
+    <span>Connected to Local Network</span>
+    <span class="sub">(Internet Not Required)</span>
+  </div>
+
+  <div class="header">
+    <div class="header-left">
+      <div class="greeting" id="dashGreeting">Good morning</div>
+      <div class="header-title" data-i18n="dashboard_title">RE<span>S</span>Q</div>
+    </div>
+  </div>
+
+  <div class="alert-banner">
+    <div class="alert-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 2L1 21h22L12 2zm1 14h-2v2h2v-2zm0-6h-2v4h2V10z"/></svg>
+    </div>
+    <div class="alert-text">
+      <div class="alert-title" data-i18n="alert_title">⚡ EARTHQUAKE ALERT — Magnitude 5.8</div>
+      <div class="alert-sub" data-i18n="alert_sub">3.2km from your location · Zone B</div>
+    </div>
+    <div class="alert-time">2m ago</div>
+  </div>
+
+  <div class="scroll-area">
+    <!-- GPS Location Card -->
+    <div class="location-card" id="locationCard">
+      <div class="loc-top">
+        <span class="loc-label">Your GPS Location</span>
+        <div class="loc-badge" id="locBadge">
+          <div class="loc-badge-dot acquiring" id="locDot"></div>
+          <span class="loc-badge-text acquiring" id="locBadgeText">ACQUIRING</span>
+        </div>
+      </div>
+      <div class="loc-coords">
+        <div class="loc-coord">
+          <div class="loc-coord-val placeholder" id="locLat">---.------</div>
+          <div class="loc-coord-label">Latitude</div>
+        </div>
+        <div class="loc-coord">
+          <div class="loc-coord-val placeholder" id="locLng">---.------</div>
+          <div class="loc-coord-label">Longitude</div>
+        </div>
+        <div class="loc-coord">
+          <div class="loc-coord-val placeholder" id="locAcc">-- m</div>
+          <div class="loc-coord-label">Accuracy</div>
+        </div>
+      </div>
+      <div class="loc-meta">
+        <div class="loc-meta-item">
+          <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+          <span class="loc-meta-text" id="locUpdated">Waiting for GPS fix...</span>
+        </div>
+        <div class="loc-meta-item loc-refresh" id="locRefreshBtn" onclick="refreshLocation()">
+          <svg viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+          <span>Refresh</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mesh Status -->
+    <div class="mesh-card">
+      <div class="mesh-top">
+        <span class="mesh-label" data-i18n="mesh_network">Mesh Network</span>
+        <div class="mesh-status">
+          <div class="mesh-dot"></div>
+          <span class="mesh-status-text" data-i18n="mesh_connected">CONNECTED</span>
+        </div>
+      </div>
+      <div class="mesh-stats">
+        <div class="mesh-stat">
+          <div class="mesh-stat-val green">12</div>
+          <div class="mesh-stat-label" data-i18n="mesh_nodes">Nodes</div>
+        </div>
+        <div class="mesh-stat">
+          <div class="mesh-stat-val">2.4km</div>
+          <div class="mesh-stat-label" data-i18n="mesh_range">Range</div>
+        </div>
+        <div class="mesh-stat">
+          <div class="mesh-stat-val amber">94%</div>
+          <div class="mesh-stat-label" data-i18n="mesh_battery">Battery</div>
+        </div>
+        <div class="mesh-stat">
+          <div class="mesh-stat-val">18ms</div>
+          <div class="mesh-stat-label" data-i18n="mesh_latency">Latency</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="section-label" data-i18n="quick_actions">Quick Actions</div>
+    <div class="quick-actions">
+      <a href="/sos/index.html" class="action-card sos">
+        <div class="action-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+        </div>
+        <div class="action-text">
+          <div class="action-title" data-i18n="sos_emergency">SOS EMERGENCY</div>
+          <div class="action-sub" data-i18n="sos_desc">Broadcast distress signal</div>
+        </div>
+        <div class="sos-badge" data-i18n="hold_3s">HOLD 3s</div>
+      </a>
+      <a href="/messaging/index.html" class="action-card msg">
+        <div class="action-icon">
+          <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+        </div>
+        <div class="action-text">
+          <div class="action-title" data-i18n="action_messages">Messages</div>
+          <div class="action-sub" data-i18n="msg_unread">3 unread</div>
+        </div>
+      </a>
+      <a href="/map/index.html" class="action-card map">
+        <div class="action-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+        </div>
+        <div class="action-text">
+          <div class="action-title" data-i18n="live_map">Live Map</div>
+          <div class="action-sub" data-i18n="map_nearby">12 nearby</div>
+        </div>
+      </a>
+      <a href="/ai/index.html" class="action-card" style="background:linear-gradient(135deg,rgba(41,121,255,0.12),rgba(255,31,31,0.08));border-color:rgba(41,121,255,0.3);">
+        <div class="action-icon" style="background:rgba(41,121,255,0.15);">
+          <svg viewBox="0 0 24 24" style="fill:#2979FF"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 12h-2v-2h2v2zm0-4h-2V6h2v4z"/></svg>
+        </div>
+        <div class="action-text">
+          <div class="action-title" style="color:#2979FF">AI Assistant</div>
+          <div class="action-sub">Offline · First Aid · Guide</div>
+        </div>
+      </a>
+    </div>
+
+    <!-- Resources Quick -->
+    <div class="section-label" data-i18n="resource_status">Resource Status</div>
+    <div class="resource-row">
+      <a href="/resources/index.html" class="res-card">
+        <div class="res-icon">🩹</div>
+        <div class="res-name" data-i18n="res_medical">Medical</div>
+        <div class="res-val low" data-i18n="res_low">LOW</div>
+      </a>
+      <a href="/resources/index.html" class="res-card">
+        <div class="res-icon">💧</div>
+        <div class="res-name" data-i18n="res_water">Water</div>
+        <div class="res-val mid">MED</div>
+      </a>
+      <a href="/resources/index.html" class="res-card">
+        <div class="res-icon">🥫</div>
+        <div class="res-name" data-i18n="res_food">Food</div>
+        <div class="res-val ok" data-i18n="res_ok">OK</div>
+      </a>
+    </div>
+
+    <!-- Recent messages -->
+    <div class="section-label" data-i18n="recent_messages">Recent Messages</div>
+    <div class="msg-list">
+      <a href="/messaging/index.html" class="msg-item">
+        <div class="msg-avatar emergency">⚠</div>
+        <div class="msg-body">
+          <div class="msg-name" data-i18n="msg_broadcast">BROADCAST — Zone B</div>
+          <div class="msg-preview" data-i18n="msg_emerg_preview">Road to shelter blocked. Use alt route via Park Ave...</div>
+        </div>
+        <div class="msg-meta">
+          <div class="msg-time">4m</div>
+          <div class="msg-badge">!</div>
+        </div>
+      </a>
+      <a href="/messaging/index.html" class="msg-item">
+        <div class="msg-avatar">MR</div>
+        <div class="msg-body">
+          <div class="msg-name" data-i18n="msg_maria">Maria Rodriguez</div>
+          <div class="msg-preview" data-i18n="msg_maria_preview">We made it to the high school gym. There's room for more...</div>
+        </div>
+        <div class="msg-meta">
+          <div class="msg-time">11m</div>
+          <div class="msg-badge">2</div>
+        </div>
+      </a>
+      <a href="/messaging/index.html" class="msg-item">
+        <div class="msg-avatar">JK</div>
+        <div class="msg-body">
+          <div class="msg-name" data-i18n="msg_james">James Kim</div>
+          <div class="msg-preview" data-i18n="msg_james_preview">Anyone have insulin? Urgent for elderly neighbor</div>
+        </div>
+        <div class="msg-meta">
+          <div class="msg-time">22m</div>
+          <div class="msg-badge">1</div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- Bottom Nav -->
+  <div class="bottom-nav">
+    <a href="/dashboard/index.html" class="nav-item active">
+      <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+      <span class="nav-label" data-i18n="nav_home">Home</span>
+    </a>
+    <a href="/messaging/index.html" class="nav-item">
+      <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+      <span class="nav-label" data-i18n="nav_messages">Messages</span>
+    </a>
+    <a href="/map/index.html" class="nav-item">
+      <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+      <span class="nav-label" data-i18n="nav_map">Map</span>
+    </a>
+    <a href="/resources/index.html" class="nav-item">
+      <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/></svg>
+      <span class="nav-label" data-i18n="nav_resources">Resources</span>
+    </a>
+    <a href="/settings/index.html" class="nav-item">
+      <svg viewBox="0 0 24 24"><path d="M12 15.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5zm7.43-2.02c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49-.12-.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.58 1.69-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65z"/></svg>
+      <span class="nav-label" data-i18n="nav_settings">Settings</span>
+    </a>
+  </div>
+
+  <!-- Help Center FAB -->
+  <div class="help-fab" onclick="openHelp()">
+    <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"/></svg>
+  </div>
+
+  <!-- Help Center Modal -->
+  <div class="help-modal" id="helpModal">
+    <div class="help-chat">
+      <div class="chat-header">
+        <div class="chat-title">AI First Aid & Support</div>
+        <div class="close-chat" onclick="closeHelp()">
+          <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </div>
+      </div>
+      <div class="chat-body" id="chatBody">
+        <div class="chat-msg bot">Hello, I'm the RESQ offline AI assistant. I can help with basic triage, medical emergencies, and network questions. How can I help?</div>
+      </div>
+      <div class="chat-input-area">
+        <div class="quick-replies">
+          <div class="quick-reply" onclick="sendMsg('How to treat a burn?')">Treat Burn</div>
+          <div class="quick-reply" onclick="sendMsg('Someone is bleeding heavily')">Bleeding</div>
+          <div class="quick-reply" onclick="sendMsg('CPR instructions')">CPR Steps</div>
+          <div class="quick-reply" onclick="sendMsg('No network signal')">Network</div>
+        </div>
+        <div class="chat-row">
+          <input type="text" id="chatInput" class="chat-input" placeholder="Type your emergency..." onkeypress="if(event.key === 'Enter') sendInput()">
+          <div class="chat-send" onclick="sendInput()">
+            <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function openHelp() { document.getElementById('helpModal').classList.add('open'); }
+  function closeHelp() { document.getElementById('helpModal').classList.remove('open'); }
+  
+  const botKB = [
+    // BLEEDING / WOUNDS
+    { k: ['bleed','blood','bleeding','cut','wound','gash','slash','stab','puncture','struck','stuck','rod','nail','glass','sharp','injury','injured','leg','arm','hand','finger','head'],
+      a: "🩸 BLEEDING / WOUND\n1. Apply FIRM direct pressure with clean cloth — press hard\n2. Do NOT remove cloth if soaking — add more on top\n3. Elevate limb above heart level if possible\n4. For deep puncture (rod/nail/glass): do NOT remove object — stabilize it and keep still\n5. Press continuously for 10+ minutes\n⚠️ If bleeding won't stop or object is embedded — trigger SOS" },
+    // BURNS
+    { k: ['burn','burns','burnt','burning','hot','scald','scalded','fire','flame','boil','steam'],
+      a: "🔥 BURNS\n1. Cool under running water for 20 minutes — NOT ice\n2. Remove clothing/jewellery near burn (if not stuck)\n3. Cover loosely with clean non-sticky cloth\n4. Do NOT use butter, oil, toothpaste, or ice\n5. Do NOT pop blisters\n⚠️ Burns larger than palm, or on face/hands/genitals → SOS immediately" },
+    // CPR / UNCONSCIOUS
+    { k: ['cpr','cardiac','heart attack','not breathing','no breath','unconscious','unresponsive','faint','fainted','collapse','collapsed','pulse','heartbeat'],
+      a: "❤️ CPR / UNCONSCIOUS\n1. Shout 'Are you OK?' and tap shoulder\n2. Tilt head back, lift chin to open airway\n3. Check breathing for 10 seconds\n4. If not breathing: 30 chest compressions (center of chest, 2 inches deep, fast)\n5. Give 2 rescue breaths (pinch nose, seal mouth)\n6. Repeat until breathing resumes\n⚠️ Do not stop — send SOS immediately" },
+    // CHOKING
+    { k: ['choke','choking','stuck throat','cant breathe','can\'t breathe','throat','swallow','swallowed'],
+      a: "🫁 CHOKING\n1. Ask 'Are you choking?' — if they can't speak/cough, act now\n2. Give 5 firm back blows between shoulder blades\n3. Give 5 abdominal thrusts: wrap arms around waist, pull sharp inward+upward\n4. Alternate back blows and abdominal thrusts\n5. For infant: face-down back blows only\n⚠️ If object not cleared → SOS immediately" },
+    // FRACTURE / BROKEN BONE
+    { k: ['fracture','broken','break','bone','snap','snapped','sprain','twisted','dislocated','dislocation'],
+      a: "🦴 FRACTURE / BROKEN BONE\n1. Do NOT try to straighten the bone\n2. Immobilize with splint: two sticks/boards on both sides, tie with cloth\n3. Pad between splint and skin for comfort\n4. Check circulation: feel for pulse, warmth below injury\n5. Keep person calm and still\n⚠️ Open fracture (bone through skin) → SOS, cover with clean cloth" },
+    // EARTHQUAKE
+    { k: ['earthquake','quake','tremor','shaking','shake','aftershock','magnitude','seismic'],
+      a: "🌍 EARTHQUAKE\nDURING shaking:\n1. DROP to hands and knees\n2. COVER under sturdy table or against interior wall\n3. HOLD ON until shaking stops\n4. Away from windows, bookcases, heavy objects\n\nAFTER:\n1. Check for injuries and gas leaks (smell/hiss)\n2. Open windows, evacuate if gas suspected\n3. Expect aftershocks — stay in open area" },
+    // FIRE / SMOKE
+    { k: ['fire','smoke','burning building','evacuate','escape','trapped fire','flame'],
+      a: "🔥 FIRE EMERGENCY\n1. Alert everyone — shout FIRE, activate alarm\n2. Crawl low under smoke — cleaner air near floor\n3. Feel door with back of hand — if hot, find another way\n4. Use stairs NEVER elevator\n5. Close doors behind you to slow fire spread\n6. If trapped: seal door gap with cloth, signal from window\n⚠️ Call SOS if trapped" },
+    // FLOOD
+    { k: ['flood','flooding','water rising','submerged','drown','drowning','swept','river overflow','rain'],
+      a: "🌊 FLOOD\n1. Move to highest floor immediately — never basement\n2. Do NOT walk in moving water (6 inches can knock you down)\n3. If swept: float on back, feet downstream as bumpers\n4. Turn off electricity at breaker if water rising inside\n5. Do NOT drink floodwater — contaminated\n6. Signal from window/roof for rescue" },
+    // SNAKE BITE
+    { k: ['snake','snakebite','bite','bitten','venom','venomous','reptile'],
+      a: "🐍 SNAKE BITE\n1. Keep calm and still — movement spreads venom faster\n2. Immobilize bitten limb at or below heart level\n3. Remove tight clothing/jewellery near bite\n4. Do NOT cut, suck, or apply tourniquet\n5. Do NOT apply ice\n6. Note snake appearance if safe to do so\n⚠️ Get to medical help ASAP — SOS if remote" },
+    // HEAT STROKE
+    { k: ['heat','heatstroke','heat stroke','overheated','sunstroke','hot','dehydrate','dehydration','dizzy','dizziness','faint heat'],
+      a: "☀️ HEAT STROKE\n1. Move person to shade or cool area immediately\n2. Remove excess clothing\n3. Cool rapidly: wet cloths on neck, armpits, groin\n4. Fan while keeping skin wet\n5. If conscious: give small sips of water\n6. Do NOT give water if unconscious\n⚠️ Confusion, no sweating, high temp → SOS" },
+    // HYPOTHERMIA
+    { k: ['cold','hypothermia','freezing','shiver','shivering','wet cold','exposure','frostbite'],
+      a: "🥶 HYPOTHERMIA / COLD\n1. Move to warm, dry shelter immediately\n2. Remove wet clothing\n3. Wrap in dry blankets, cover head\n4. Warm center of body first (chest, neck, groin) — not limbs\n5. Give warm (not hot) drinks if conscious\n6. Do NOT rub limbs — can cause heart problems\n⚠️ Unconscious or severe shivering → SOS" },
+    // LOST / NAVIGATION
+    { k: ['lost','where am i','cant find','can\'t find','navigation','direction','location','find me','missing','dont know where'],
+      a: "📍 YOU ARE LOST\n1. STOP — stay calm, sit down, don't panic\n2. Stay in one place — rescuers find stationary people faster\n3. Your GPS location is tracked in this app — check dashboard\n4. Signal: bright cloth, mirror reflection, whistle 3 times every 5 min\n5. Create shelter from wind and rain\n6. Conserve phone battery — airplane mode when not signaling" },
+    // TRAPPED
+    { k: ['trapped','stuck','buried','rubble','debris','collapse','building collapse','cant move','can\'t move','trapped inside'],
+      a: "🏚️ TRAPPED / BURIED\n1. Stay calm and conserve oxygen\n2. Cover mouth with cloth to filter dust\n3. Tap on pipes or walls — rescuers listen for sounds\n4. Do NOT shout continuously — wastes energy\n5. Turn phone torch on and off to signal\n6. If possible, create air space around face\n⚠️ Trigger SOS immediately — keep device powered on" },
+    // ELECTRIC SHOCK
+    { k: ['electric','shock','electrocuted','power line','live wire','voltage','shocked'],
+      a: "⚡ ELECTRIC SHOCK\n1. Do NOT touch the person while still in contact with electricity\n2. Turn off power source first OR use non-conductive stick/dry wood to push wire away\n3. Once safe: check for breathing → start CPR if needed\n4. Treat burns with cool water\n5. Keep person lying down and still\n⚠️ All electric shocks need medical evaluation — SOS" },
+    // ALLERGIC REACTION
+    { k: ['allergy','allergic','reaction','swelling','swollen','sting','bee','wasp','anaphylaxis','rash','hives','throat swelling'],
+      a: "🐝 ALLERGIC REACTION\nMILD (rash, hives):\n1. Remove allergen if known\n2. Apply cold pack to reduce swelling\n3. Antihistamine if available\n\nSEVERE (throat swelling, can't breathe):\n1. Use EpiPen if available — outer thigh\n2. Lay person flat, legs raised\n3. If unconscious and not breathing → CPR\n⚠️ Throat swelling = life threatening → SOS immediately" },
+    // NETWORK / APP
+    { k: ['network','connect','signal','offline','mesh','bluetooth','wifi','internet','not working','app'],
+      a: "📡 MESH NETWORK\nThis app works offline via mesh networking:\n• Messages hop device-to-device via Bluetooth/WiFi\n• No internet or cell towers needed\n• Keep app open and screen on to be a relay node\n• Green bar at top = connected to local mesh\n• Your GPS location is saved locally even without internet" },
+    // HELP / GENERAL
+    { k: ['help','emergency','sos','danger','save','rescue','urgent','critical','serious','bad','please'],
+      a: "🆘 EMERGENCY DETECTED\nI can guide you through:\n• 🩸 Bleeding & wounds\n• 🔥 Burns & fire\n• ❤️ CPR & unconscious\n• 🌊 Flood survival\n• 🌍 Earthquake\n• 🦴 Fractures\n• 📍 If you're lost\n• 🏚️ If you're trapped\n\nDescribe your situation and I'll give step-by-step help.\nOr press the SOS button to broadcast emergency signal." },
+    // POISONING / OVERDOSE
+    { k: ['poison','poisoning','overdose','swallow','swallowed chemical','toxic','toxin','inhale','gas leak','carbon monoxide','bleach','acid','drug overdose'],
+      a: "☠️ POISONING / OVERDOSE\n1. Do NOT induce vomiting unless instructed\n2. If inhaled gas: move to fresh air immediately, open windows\n3. If swallowed: keep person calm, note what was swallowed\n4. If unconscious: recovery position — on side, head tilted\n5. Do NOT give food or water\n⚠️ Unconscious or seizure → SOS immediately" },
+    // DIABETIC EMERGENCY
+    { k: ['diabetic','diabetes','sugar','low sugar','hypoglycemia','insulin','glucose','shaking dizzy','sugar level'],
+      a: "🍬 DIABETIC EMERGENCY (Low Blood Sugar)\n1. If conscious: give sugar immediately — juice, candy, glucose tablet\n2. Wait 15 minutes — if no improvement, give more sugar\n3. Once better: give a proper meal\n4. If unconscious: do NOT give anything by mouth\n5. Position on side (recovery position)\n⚠️ Unconscious diabetic → SOS" },
+    // STROKE
+    { k: ['stroke','face droop','drooping','slurred','cant speak','can\'t speak','arm weak','sudden headache','paralysis','FAST'],
+      a: "🧠 STROKE — Use FAST\nF — FACE: Ask to smile. Does one side droop?\nA — ARMS: Ask to raise both. Does one drift down?\nS — SPEECH: Ask to repeat a phrase. Is it slurred?\nT — TIME: Act immediately\n\n1. Keep person still and calm\n2. Do NOT give food or water\n3. Note what time symptoms started\n4. Lay flat if unconscious, tilt to side\n⚠️ Stroke = medical emergency → SOS immediately" },
+    // TSUNAMI
+    { k: ['tsunami','tidal wave','sea wave','ocean wave','wave coming','coastal'],
+      a: "🌊 TSUNAMI WARNING\n1. Move inland and to HIGH GROUND immediately — do not wait for official warning\n2. Go at least 30 meters above sea level or 3km inland\n3. Do NOT go to the shore to watch\n4. If caught in water: grab floating object, protect head\n5. Stay away from coast until all-clear is given\n6. First wave may not be largest — multiple waves come" },
+    // LANDSLIDE
+    { k: ['landslide','mudslide','rockslide','mud','slope','hillside','sliding earth','ground moving'],
+      a: "⛰️ LANDSLIDE\nIF APPROACHING:\n1. Move away from path — go sideways off slope\n2. If no escape: curl into ball, protect head with arms\n\nAFTER:\n1. Stay away from slide area — more can follow\n2. Check for trapped people by listening for sounds\n3. Do NOT enter damaged buildings\n4. Watch for broken gas/water lines" },
+    // CYCLONE / HURRICANE
+    { k: ['cyclone','hurricane','typhoon','storm','windstorm','tornado','twister','strong wind','strong winds'],
+      a: "🌀 CYCLONE / STORM\nBEFORE it hits:\n1. Move to strongest part of building — interior room\n2. Away from windows and glass\n3. Lie flat under sturdy table if possible\n\nDURING:\n1. Do NOT go outside — eye of storm is deceptive\n2. Stay inside until official all-clear\n\nAFTER:\n1. Watch for downed power lines\n2. Do not enter flood water" },
+    // ANIMAL ATTACK / BITE
+    { k: ['dog bite','animal bite','bitten by dog','attacked by','animal attack','rabies','bite wound'],
+      a: "🐕 ANIMAL BITE\n1. Wash wound immediately with soap and water for 10 minutes\n2. Apply antiseptic if available\n3. Cover with clean bandage\n4. Note animal details (domestic/wild, vaccinated?)\n5. Do NOT try to catch or kill the animal\n⚠️ Deep bites, face bites, or unknown animal → medical attention needed for rabies prevention" },
+    // DROWNING / NEAR DROWNING
+    { k: ['drowning','drowned','near drowning','underwater','water rescue','pulled from water'],
+      a: "💧 DROWNING\n1. Do NOT jump in if you cannot swim — throw rope/float\n2. Once out of water: check breathing immediately\n3. If not breathing → begin CPR immediately\n4. Tilt head back, 30 compressions + 2 breaths\n5. Even if revived — keep lying down, monitor breathing\n⚠️ All near-drowning victims need medical check — fluid in lungs can be delayed" },
+    // EYE INJURY
+    { k: ['eye','eyes','eye injury','something in eye','chemical in eye','eye pain','vision','blind','can\'t see'],
+      a: "👁️ EYE INJURY\nCHEMICAL in eye:\n1. Flush immediately with clean water for 20 minutes\n2. Hold eye open under gentle stream\n3. Do NOT rub\n\nOBJECT in eye:\n1. Do NOT rub or press\n2. Try to blink naturally to clear small particles\n3. Flush with water gently\n4. Cover with clean cloth (don't press)\n⚠️ Vision loss or deep injury → SOS" },
+    // CHILDBIRTH EMERGENCY
+    { k: ['baby','birth','born','deliver','delivery','pregnant','labor','labour','contractions'],
+      a: "👶 EMERGENCY BIRTH\n1. Keep mother calm, lying on back with knees bent\n2. Wash hands thoroughly\n3. Do NOT try to stop or delay delivery\n4. Support baby's head as it emerges — guide gently\n5. Keep baby warm immediately — skin to skin with mother\n6. Do NOT cut cord unless medically trained\n7. Tie cord tightly in two places if cutting needed\n⚠️ Keep both warm and still → SOS for medical help" },
+    // MENTAL HEALTH / PANIC
+    { k: ['panic','panic attack','anxiety','breathing fast','hyperventilate','scared','fear','shaking','nervous','stress','mental'],
+      a: "🧘 PANIC ATTACK\n1. Speak calmly: 'You are safe, this will pass'\n2. Guide slow breathing: breathe IN 4 seconds, HOLD 4 sec, OUT 4 sec\n3. Ground technique: name 5 things you see, 4 you feel, 3 you hear\n4. Sit or lie down in safe position\n5. Loosen tight clothing\n6. Do NOT leave person alone\nNote: Panic attacks feel severe but are not life-threatening. Symptoms peak at 10 min." },
+    // HOW TO USE
+    { k: ['how','what','work','working','use','test','hello','hi','hey','who are you'],
+      a: "👋 I'm RESQ AI — your offline emergency assistant.\n\nI give first aid & survival guidance with zero internet.\n\nTry asking me:\n• 'I am bleeding badly'\n• 'There is a fire'\n• 'Someone is unconscious'\n• 'I am trapped'\n• 'Flood water is rising'\n• 'I am lost'\n• 'Snake bite'\n• 'Stroke symptoms'\n• 'Panic attack'\n\nI understand natural language — just describe what's happening." }
+  ];
+
+  function aiBestMatch(text) {
+    const low = text.toLowerCase();
+    let best = null, bestScore = 0;
+    for (const item of botKB) {
+      let score = 0;
+      for (const kw of item.k) {
+        if (low.includes(kw)) score += kw.split(' ').length; // multi-word phrases score higher
+      }
+      if (score > bestScore) { bestScore = score; best = item; }
+    }
+    return bestScore > 0 ? best.a : null;
+  }
+
+  function sendInput() {
+    const input = document.getElementById('chatInput');
+    const text = input.value.trim();
+    if(text) { sendMsg(text); input.value = ''; }
+  }
+
+  function sendMsg(text) {
+    const body = document.getElementById('chatBody');
+    if (!body) return;
+    const userBubble = document.createElement('div');
+    userBubble.className = 'chat-msg user';
+    userBubble.textContent = text;
+    body.appendChild(userBubble);
+    body.scrollTop = body.scrollHeight;
+
+    setTimeout(() => {
+      const body2 = document.getElementById('chatBody');
+      if (!body2) return;
+      const matched = aiBestMatch(text);
+      const reply = matched || "I understand you need help. Try describing more specifically — for example: 'I am bleeding', 'there is a fire', 'someone is unconscious', or 'I am trapped'. I have offline guides for all emergencies.";
+      const botBubble = document.createElement('div');
+      botBubble.className = 'chat-msg bot';
+      botBubble.style.whiteSpace = 'pre-line';
+      botBubble.textContent = reply;
+      body2.appendChild(botBubble);
+      body2.scrollTop = body2.scrollHeight;
+    }, 500);
+  }
+</script>
+<script src="../i18n.js"></script>
+<script src="../store.js"></script>
+<script src="../location.js"></script>
+<script>
+  // ── Greet user by name ──
+  (function() {
+    const name = localStorage.getItem('resq_name');
+    const mobile = localStorage.getItem('resq_mobile');
+    if (name || mobile) {
+      const label = name || ('User ' + (mobile || '').slice(-4));
+      const h = new Date().getHours();
+      const greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+      const el = document.getElementById('dashGreeting');
+      if (el) el.textContent = greet + ', ' + label;
+    }
+    // Redirect to login if not registered
+    if (!localStorage.getItem('resq_mobile')) {
+      window.location.replace('/login/index.html');
+    }
+  })();
+
+  // ── GPS Location UI ──
+  function setLocBadge(state) {
+    const dot = document.getElementById('locDot');
+    const text = document.getElementById('locBadgeText');
+    if (!dot || !text) return;
+    dot.className = 'loc-badge-dot';
+    text.className = 'loc-badge-text';
+    if (state === 'live') {
+      dot.style.background = 'var(--green)';
+      text.style.color = 'var(--green)';
+      text.textContent = 'LIVE';
+    } else if (state === 'error') {
+      dot.classList.add('error');
+      text.classList.add('error');
+      text.textContent = 'GPS ERROR';
+    } else {
+      dot.classList.add('acquiring');
+      text.classList.add('acquiring');
+      text.textContent = 'ACQUIRING';
+    }
+  }
+
+  function renderLocation(loc) {
+    if (!loc) return;
+    const latEl = document.getElementById('locLat');
+    const lngEl = document.getElementById('locLng');
+    const accEl = document.getElementById('locAcc');
+    const updEl = document.getElementById('locUpdated');
+    if (latEl) { latEl.textContent = loc.lat.toFixed(6); latEl.classList.remove('placeholder'); }
+    if (lngEl) { lngEl.textContent = loc.lng.toFixed(6); lngEl.classList.remove('placeholder'); }
+    if (accEl) { accEl.textContent = loc.accuracy + ' m'; accEl.classList.remove('placeholder'); }
+    if (updEl) {
+      const d = new Date(loc.timestamp);
+      updEl.innerHTML = 'Updated <strong>' + d.getHours().toString().padStart(2,'0') + ':' +
+        d.getMinutes().toString().padStart(2,'0') + ':' +
+        d.getSeconds().toString().padStart(2,'0') + '</strong>';
+    }
+    setLocBadge('live');
+  }
+
+  // Show last cached location immediately (no GPS delay)
+  const lastLoc = window.RESQ_Location && window.RESQ_Location.getLast();
+  if (lastLoc) renderLocation(lastLoc);
+
+  // Listen for live updates
+  window.addEventListener('resq:location', function(e) {
+    renderLocation(e.detail);
+  });
+
+  window.addEventListener('resq:location:error', function(e) {
+    setLocBadge('error');
+    const updEl = document.getElementById('locUpdated');
+    if (updEl) updEl.textContent = 'GPS error: ' + e.detail.message;
+  });
+
+  // Start GPS if user consented
+  if (localStorage.getItem('resq_gps_enabled') !== '0') {
+    window.RESQ_Location && window.RESQ_Location.start();
+  }
+
+  // Manual refresh button
+  function refreshLocation() {
+    setLocBadge('acquiring');
+    const updEl = document.getElementById('locUpdated');
+    if (updEl) updEl.textContent = 'Getting GPS fix...';
+    window.RESQ_Location && window.RESQ_Location.getCurrent()
+      .then(renderLocation)
+      .catch(function(e) { setLocBadge('error'); });
+  }
+</script>
+</body>
+</html>
